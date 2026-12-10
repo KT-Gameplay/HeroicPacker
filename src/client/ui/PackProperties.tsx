@@ -294,6 +294,7 @@ class PackProperties extends React.Component<Props, State> {
 
 		allowTrimInput.checked = allowTrim;
 		allowRotationInput.checked = exporter.allowRotation;
+		allowRotationInput.disabled = (exporter.exporterName == "Packer");
 
 		const scaleInput = this.scaleRef.current;
 		const scaleDisabled = !exporterAllowsScale(exporter);
