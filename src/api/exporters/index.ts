@@ -21,6 +21,7 @@ import * as TemplateUnity3D from './templates/Unity3D.mst';
 import * as TemplateUnreal from './templates/Unreal.mst';
 import * as TemplateXml from './templates/XML.mst';
 import * as TemplateAtlasSpritemap from './templates/AtlasSpritemap.mst';
+import * as TemplatePacker from './templates/Packer.mst';
 
 export type Exporter = {
 	exporterName: string;
@@ -249,6 +250,15 @@ let list: Exporter[] = [
 		template: "AtlasSpritemap.mst",
 		fileExt: "json",
 		content: TemplateAtlasSpritemap.default
+	},
+	{
+		exporterName: "Packer",
+		description: "Packer sprite sheet",
+		allowTrim: false,
+		allowRotation: false,
+		template: "Packer.mst",
+		fileExt: "txt",
+		content: TemplatePacker.default
 	},
 	{
 		exporterName: "custom",
