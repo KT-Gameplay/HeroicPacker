@@ -254,7 +254,7 @@ let list: Exporter[] = [
 	{
 		exporterName: "Packer",
 		description: "Packer sprite sheet",
-		allowTrim: false,
+		allowTrim: true,
 		allowRotation: false,
 		template: "Packer.mst",
 		fileExt: "txt",
