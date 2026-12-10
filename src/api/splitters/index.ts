@@ -10,6 +10,7 @@ import TypedObserver from 'TypedObserver';
 import APP from 'client/APP';
 import Phaser3 from './Phaser3';
 import AtlasSpritemap from './AtlasSpritemap';
+import Packer from './Packer';
 
 const GridSplitter = new Grid();
 
@@ -21,7 +22,8 @@ export const list: Splitter[] = [
 	new UIKit(),
 	new Spine(),
 	new Phaser3(),
-	new AtlasSpritemap()
+	new AtlasSpritemap(),
+	new Packer()
 ] as const;
 
 function getDefaultSplitter():Splitter {
