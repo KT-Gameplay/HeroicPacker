@@ -1,0 +1,103 @@
+name: Import Folder From Another Repository
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_repository:
+        description: 'Source repository (owner/repo)'
+        required: true
+        type: string
+      source_branch:
+        description: 'Branch, tag, or commit to copy from'
+        required: true
+        default: 'main'
+        type: string
+      source_folder:
+        description: 'Folder inside the source repository'
+        required: true
+        type: string
+      destination_folder:
+        description: 'Folder in this repository (default: assets)'
+        required: true
+        default: 'assets'
+        type: string
+      commit_message:
+        description: 'Commit message for the imported files'
+        required: true
+        default: 'Import assets from another repository'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  import-folder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out source repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source_repository }}
+          ref: ${{ inputs.source_branch }}
+          path: _source_repo
+          # For a private source repository, add SOURCE_REPO_TOKEN as a repository
+          # secret (a fine-grained PAT with read access to that source repository).
+          # Public source repositories can use the default GITHUB_TOKEN.
+          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Validate paths and copy folder
+        shell: bash
+        env:
+          SOURCE_FOLDER: ${{ inputs.source_folder }}
+          DESTINATION_FOLDER: ${{ inputs.destination_folder }}
+        run: |
+          set -euo pipefail
+
+          validate_relative_path() {
+            local value="$1"
+            if [[ -z "$value" || "$value" == /* || "$value" == *'..'* ]]; then
+              echo "Invalid folder path: $value" >&2
+              exit 1
+            fi
+          }
+
+          validate_relative_path "$SOURCE_FOLDER"
+          validate_relative_path "$DESTINATION_FOLDER"
+
+          source_path="_source_repo/$SOURCE_FOLDER"
+          if [[ ! -d "$source_path" ]]; then
+            echo "Source folder does not exist: $source_path" >&2
+            exit 1
+          fi
+
+          mkdir -p "$DESTINATION_FOLDER"
+          # Copies the folder contents, preserving subfolders and filenames.
+          # Existing destination files with matching names are overwritten;
+          # unrelated destination files are left untouched.
+          rsync -a -- "$source_path/" "$DESTINATION_FOLDER/"
+
+      - name: Commit and push imported files
+        shell: bash
+        env:
+          COMMIT_MESSAGE: ${{ inputs.commit_message }}
+          DESTINATION_FOLDER: ${{ inputs.destination_folder }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$DESTINATION_FOLDER"
+
+          if git diff --cached --quiet; then
+            echo "No changes to import; nothing to commit."
+            exit 0
+          fi
+
+          git commit -m "$COMMIT_MESSAGE"
+          git push
+          
