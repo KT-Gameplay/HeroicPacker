@@ -109,11 +109,13 @@ export async function readJobFrames(job: Job) {
 	const images: LoadedImages = {};
 	const order: string[] = [];
 	const sizes: string[] = [];
+	const textures: { width: number; height: number }[] = [];
 	let area = 0;
 
 	for (const sheet of job.sheets) {
 		const texture = await loadTexture(sheet.picture.data);
 		sizes.push(texture.width + "x" + texture.height);
+		textures.push({ width: texture.width, height: texture.height });
 		area += texture.width * texture.height;
 
 		const frames = splitSheet(sheet, texture.width, texture.height);
@@ -136,7 +138,7 @@ export async function readJobFrames(job: Job) {
 	setMaxSizesForSourceSize(rects);
 	fixManualOffsets(rects);
 
-	return { images, order, sizes, area } as const;
+	return { images, order, sizes, area, textures } as const;
 }
 
 export async function optimizeJob(job: Job, base: PackOptions, keepSmaller: boolean = true): Promise<BulkOutput> {

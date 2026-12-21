@@ -23,7 +23,7 @@ class LocalImagesLoader {
 		this.onEnd = null;
 	}
 
-	load = (data: FileList, onProgress:(loaded: number) => void, onEnd:(data: LoadedImages) => void) => {
+	load = (data: ArrayLike<File>, onProgress:(loaded: number) => void, onEnd:(data: LoadedImages) => void) => {
 		this.data = [];
 
 		for (let i = 0; i < data.length; i++) {

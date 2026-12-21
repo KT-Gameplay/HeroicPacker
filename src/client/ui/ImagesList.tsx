@@ -19,6 +19,8 @@ import { frameName, frameNaming, replaceInOrder } from 'api/utils/FrameTiming';
 import { hasUnsavedChanges, markSaved, openProject } from '../Project';
 import { isProjectFile } from '../utils/ProjectFile';
 import { animationIsEmpty, animationLabelNames, removeAnimation } from '../utils/FlaAnimation';
+import { hasSheetData, readDroppedSheets, type DroppedSheets } from '../utils/DroppedSheets';
+import PackProperties from './PackProperties';
 
 let INSTANCE:ImagesList;
 
@@ -129,20 +131,56 @@ class ImagesList extends React.Component<Props, State> {
 
 		if(!e.dataTransfer) return false;
 
-		const project = Array.from(e.dataTransfer.files).find(file => isProjectFile(file.name));
+		const files = Array.from(e.dataTransfer.files);
+		const project = files.find(file => isProjectFile(file.name));
 		if(project) {
 			openProject(project);
 			return false;
 		}
 
-		if(e.dataTransfer.files.length) {
+		if(hasSheetData(files)) {
+			this.loadDroppedSheets(files);
+		}
+		else if(files.length) {
 			let loader = new LocalImagesLoader();
-			loader.load(e.dataTransfer.files, null, data => {
+			loader.load(files, null, data => {
 				return this.loadImagesComplete(data);
 			});
 		}
 
 		return false;
+	}
+
+	loadDroppedSheets = async (files: File[]) => {
+		Observer.emit(GLOBAL_EVENT.SHOW_PROCESSING);
+
+		let sheets: DroppedSheets;
+		try {
+			sheets = await readDroppedSheets(files);
+		}
+		catch(e) {
+			console.error(e);
+			Observer.emit(GLOBAL_EVENT.HIDE_PROCESSING);
+			TypedObserver.showMessage.emit(I18.f("SHEET_DROP_ERROR", e instanceof Error ? e.message : String(e)));
+			return;
+		}
+
+		if(Object.keys(sheets.images).length) {
+			if(sheets.name && (PackProperties.i.packOptions.repackUpdateFileName ?? true)) {
+				PackProperties.i.packOptions.fileName = sheets.name;
+				TypedObserver.packExporterChanged.emit(PackProperties.i.getPackOptions());
+				PackProperties.i.refreshPackOptions();
+			}
+
+			TypedObserver.repackInfo.emit(sheets.info);
+			APP.i.api.setAnimation(sheets.animation);
+			APP.i.api.setAtlasMeta(sheets.meta);
+		}
+
+		new LocalImagesLoader().load(sheets.rest, null, data => {
+			this.loadImagesComplete({...sheets.images, ...data});
+			if(sheets.skipped.length) TypedObserver.showMessage.emit(I18.f("SHEET_DROP_SKIPPED", sheets.skipped.join("; ")));
+		});
 	}
 
 	addImages = (e:React.ChangeEvent<HTMLInputElement>) => {

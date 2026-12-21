@@ -168,6 +168,8 @@
 	"BULK_SAVED": "Saved",
 	"BULK_KEPT": "Original kept, it was already smaller",
 	"SPLITTER_ERROR_NO_FRAMES": "Sprites not found. Probably, atlas format is incorrect.",
+	"SHEET_DROP_SKIPPED": "Some dropped files were not repacked: %s",
+	"SHEET_DROP_ERROR": "Could not repack the dropped spritesheet: %s",
 	"ERROR_NO_CONTEXT": "No canvas context. Please, try again.",
 	"DISABLE_UNTRIM": "Disable Untrimming:",
 	"REPACK": "Repack",
