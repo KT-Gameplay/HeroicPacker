@@ -138,7 +138,7 @@ class BulkOptimizer extends React.Component<Props, State> {
 			this.setState({ current: jobName(jobs[i]), done: i });
 			await nextTick();
 
-			const output = await optimizeJob(jobs[i], options);
+			const output = await optimizeJob(jobs[i], options, false);
 			if (this.closed) return;
 
 			outputs.push(...output.files);
