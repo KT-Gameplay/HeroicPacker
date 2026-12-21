@@ -1,0 +1,98 @@
+name: Bulk Optimize Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 'Repository folder to optimize (for example: assets)'
+        required: true
+        default: 'assets'
+        type: string
+      width:
+        description: 'Maximum atlas width'
+        required: true
+        default: '8192'
+        type: string
+      height:
+        description: 'Maximum atlas height'
+        required: true
+        default: '8192'
+        type: string
+      packer:
+        description: 'Packer algorithm'
+        required: true
+        default: 'OptimalPacker'
+        type: choice
+        options:
+          - OptimalPacker
+          - MaxRectsPacker
+          - MaxRectsBin
+          - GrowingPacker
+          - OrderedPacker
+          - FixedOrderedPacker
+      allow_trimming:
+        description: 'Allow trimming transparent pixels'
+        required: true
+        default: true
+        type: boolean
+      allow_rotation:
+        description: 'Allow sprite rotation'
+        required: true
+        default: true
+        type: boolean
+      optimize_png:
+        description: 'Run oxipng PNG optimization'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  INPUT_FOLDER: ${{ inputs.folder }}
+  ATLAS_WIDTH: ${{ inputs.width }}
+  ATLAS_HEIGHT: ${{ inputs.height }}
+  PACKER: ${{ inputs.packer }}
+  ALLOW_TRIMMING: ${{ inputs.allow_trimming }}
+  ALLOW_ROTATION: ${{ inputs.allow_rotation }}
+  OPTIMIZE_PNG: ${{ inputs.optimize_png }}
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build Heroic Packer
+        run: yarn build
+
+      - name: Install browser automation
+        run: |
+          mkdir -p .github/scripts/runtime
+          npm install --prefix .github/scripts/runtime --no-save playwright
+          npx --prefix .github/scripts/runtime playwright install --with-deps chromium
+
+      - name: Run Bulk Optimize
+        run: node .github/scripts/bulk-optimize.mjs
+
+      - name: Upload optimized ZIP
+        if: always() && hashFiles('optimized-output/*.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimized-assets
+          path: optimized-output/*.zip
+          if-no-files-found: error
+          retention-days: 14
+          
