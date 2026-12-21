@@ -4,20 +4,23 @@ on:
   workflow_dispatch:
     inputs:
       folder:
-        description: 'Repository folder to optimize (for example: assets)'
+        description: 'Repository folder to optimize'
         required: true
         default: 'assets'
         type: string
+
       width:
         description: 'Maximum atlas width'
         required: true
         default: '8192'
         type: string
+
       height:
         description: 'Maximum atlas height'
         required: true
         default: '8192'
         type: string
+
       packer:
         description: 'Packer algorithm'
         required: true
@@ -30,16 +33,19 @@ on:
           - GrowingPacker
           - OrderedPacker
           - FixedOrderedPacker
+
       allow_trimming:
         description: 'Allow trimming transparent pixels'
         required: true
         default: true
         type: boolean
+
       allow_rotation:
         description: 'Allow sprite rotation'
         required: true
         default: true
         type: boolean
+
       optimize_png:
         description: 'Run oxipng PNG optimization'
         required: true
@@ -62,6 +68,7 @@ jobs:
   optimize:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -95,4 +102,3 @@ jobs:
           path: optimized-output/*.zip
           if-no-files-found: error
           retention-days: 14
-          
